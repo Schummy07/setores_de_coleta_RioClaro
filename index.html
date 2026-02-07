@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Mapa de Setores de Coleta</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <style>
+    html, body {height: 100%; margin: 0; font-family: Arial, sans-serif;}
+    #map {height: 100%;width: 100%;}
+    .label-setor {background: rgba(255,255,255,0.8);border: none;color: #000;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    padding: 2px 4px;}
+  </style>
+  
+</head>
+
+<body>
+  <div id="map"></div>
+
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+ 
+  <script>
+    
+    function corPorFrequencia(freq) {
+    switch (freq) {
+      case "SEG/QUA/SEX - DIURNO":
+        return "#1f78b4"; // azul
+      case "TER/QUI/SAB - DIURNO":
+        return "#33a02c"; // verde
+      case "SEG/QUA/SEX - NOTURNO":
+        return "#e31a1c"; // vermelho
+      case "TER/QUI/SAB - NOTURNO":
+        return "#ff7f00"; // laranja
+      default:
+        return "#999999"; // cinza (fallback)
+        }}
+    const map = L.map("map").setView([-22.40, -47.55], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap"}).addTo(map);
+    
+    fetch("setores_read.geojson")
+      .then(r => r.json())
+      .then(data => {
+        L.geoJSON(data, {style: feature => ({color: "#333", weight: 1, fillColor:corPorFrequencia(feature.properties.FREQUENCIA), fillOpacity: 0.2}),
+          onEachFeature: (feature, layer) => {const texto =
+          `<strong>Setor ${feature.properties.setor}</strong><br>${feature.properties.FREQUENCIA}`;
+          layer.bindTooltip(texto, {permanent: true, direction: "center", className: "label-setor"});
+        }}).addTo(map);});
+
+   if ("geolocation" in navigator) 
+   {navigator.geolocation.getCurrentPosition(position => {const lat = position.coords.latitude;const lng = position.coords.longitude;
+        // centraliza no usuário
+        map.setView([lat, lng], 15);
+        // marcador do usuário
+        L.marker([lat, lng]).addTo(map).bindPopup("📍 Você está aqui").openPopup();},
+        error => {console.warn("Erro ao obter localização:", error.message);});
+  } else {alert("Geolocalização não é suportada neste navegador.");}
+
+
+  </script>
+</body>
+
+</html>
